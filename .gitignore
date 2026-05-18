@@ -8,4 +8,4 @@
 *.symvers
 *.ko
 loader/target/
-
+*.sh

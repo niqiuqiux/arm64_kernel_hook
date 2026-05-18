@@ -6,6 +6,7 @@
 
 #include <linux/slab.h>
 #include <linux/mm.h>
+#include <linux/module.h>
 #include <linux/mutex.h>
 #include <linux/rcupdate.h>
 #include <asm/cacheflush.h>
@@ -363,6 +364,7 @@ out:
     hook_debug("Hook func: %llx failed, err: %d\n", hook->func_addr, err);
     return err;
 }
+EXPORT_SYMBOL_GPL(hook);
 
 
 void unhook(void *func)
@@ -387,6 +389,7 @@ void unhook(void *func)
     mutex_unlock(&hook_wrap_mutex);
     hook_debug("Unhook func: %llx\n", (uint64_t)func);
 }
+EXPORT_SYMBOL_GPL(unhook);
 
 
 static hook_err_t hook_chain_prepare(hook_chain_t *chain, int32_t argno)
@@ -496,36 +499,44 @@ err:
     hook_debug("Wrap func: %llx failed, err: %d\n", hook->func_addr, err);
     return err;
 }
+EXPORT_SYMBOL_GPL(hook_wrap);
 
 
-void hook_unwrap_remove(void *func, void *before, void *after, int remove)
+hook_err_t hook_unwrap_remove(void *func, void *before, void *after, int remove)
 {
-    if (is_bad_address(func)) return;
+    hook_err_t err;
+
+    if (is_bad_address(func)) return -HOOK_BAD_ADDRESS;
     uint64_t faddr = (uint64_t)func;
     uint64_t origin = branch_func_addr(faddr);
-    if (is_bad_address(func)) return;
+    if (is_bad_address(func)) return -HOOK_BAD_ADDRESS;
     mutex_lock(&hook_wrap_mutex);
     hook_chain_t *chain = (hook_chain_t *)hook_get_mem_from_origin(origin);
     if (!chain) {
         mutex_unlock(&hook_wrap_mutex);
-        return;
+        return -HOOK_NOT_FOUND;
     }
     hook_chain_remove(chain, before, after);
     if (!remove) {
         mutex_unlock(&hook_wrap_mutex);
-        return;
+        return HOOK_NO_ERR;
     }
     // todo:
     if (!hook_chain_slots_all_empty_common(HOOK_CHAIN_NUM, chain->states)) {
         mutex_unlock(&hook_wrap_mutex);
-        return;
+        return HOOK_NO_ERR;
     }
-    if (hook_chain_uninstall(chain)) {
+    err = hook_chain_uninstall(chain);
+    if (err) {
+        hook_err("Unwrap func: %llx uninstall failed, err=%d\n",
+                 (uint64_t)func, err);
         mutex_unlock(&hook_wrap_mutex);
-        return;
+        return err;
     }
     synchronize_rcu();
     hook_mem_retire(chain);
     mutex_unlock(&hook_wrap_mutex);
     hook_debug("Unwrap func: %llx\n", (uint64_t)func);
+    return HOOK_NO_ERR;
 }
+EXPORT_SYMBOL_GPL(hook_unwrap_remove);

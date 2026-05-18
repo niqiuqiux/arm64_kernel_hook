@@ -145,7 +145,7 @@ hook_err_t hook_wrap(void *func, int32_t argno, void *before, void *after, void 
  * @param after 后置回调函数
  * @param remove 是否完全移除
  */
-void hook_unwrap_remove(void *func, void *before, void *after, int remove);
+hook_err_t hook_unwrap_remove(void *func, void *before, void *after, int remove);
 
 /**
  * 解除函数包装并移除
@@ -153,8 +153,8 @@ void hook_unwrap_remove(void *func, void *before, void *after, int remove);
  * @param before 前置回调函数
  * @param after 后置回调函数
  */
-static inline void hook_unwrap(void *func, void *before, void *after) {
-    hook_unwrap_remove(func, before, after, 1);
+static inline hook_err_t hook_unwrap(void *func, void *before, void *after) {
+    return hook_unwrap_remove(func, before, after, 1);
 }
 
 /*

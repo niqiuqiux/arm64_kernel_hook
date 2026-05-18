@@ -256,6 +256,7 @@ int fp_hook(uintptr_t fp_addr, void *replace, void **backup)
               fp_addr, *(uintptr_t *)fp_addr, *(uintptr_t *)backup);
     return 0;
 }
+EXPORT_SYMBOL_GPL(fp_hook);
 
 
 int fp_unhook(uintptr_t fp_addr, void *backup)
@@ -272,6 +273,7 @@ int fp_unhook(uintptr_t fp_addr, void *backup)
     hook_info("fp_unhook restored slot %lx -> %lx\n", fp_addr, *(uintptr_t *)fp_addr);
     return 0;
 }
+EXPORT_SYMBOL_GPL(fp_unhook);
 
 
 hook_err_t fp_hook_wrap(uintptr_t fp_addr, int32_t argno, void *before, void *after, void *udata)
@@ -319,6 +321,7 @@ hook_err_t fp_hook_wrap(uintptr_t fp_addr, int32_t argno, void *before, void *af
     hook_debug("Wrap func pointer add: %llx, %llx, %llx failed: %d\n", chain->hook.fp_addr, before, after, err);
     return err;
 }
+EXPORT_SYMBOL_GPL(fp_hook_wrap);
 
 
 void fp_hook_unwrap(uintptr_t fp_addr, void *before, void *after)
@@ -355,3 +358,4 @@ void fp_hook_unwrap(uintptr_t fp_addr, void *before, void *after)
     mutex_unlock(&fp_hook_wrap_mutex);
     hook_debug("Unwrap func pointer: %llx, %llx, %llx\n", fp_addr, before, after);
 }
+EXPORT_SYMBOL_GPL(fp_hook_unwrap);
